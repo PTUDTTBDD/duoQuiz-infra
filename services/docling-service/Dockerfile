@@ -17,7 +17,10 @@ RUN useradd --create-home --shell /bin/bash appuser
 WORKDIR /app
 
 COPY pyproject.toml ./
-RUN pip install --upgrade pip && pip install .
+RUN pip install --upgrade pip \
+    && pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu \
+    && pip install . \
+    && python -c "import torch; assert torch.version.cuda is None"
 
 COPY app ./app
 
