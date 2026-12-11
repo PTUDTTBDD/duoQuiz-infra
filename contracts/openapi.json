@@ -5,6 +5,48 @@
     "version": "2.0.0",
     "description": "ExpressJS + Prisma + PostgreSQL API contract for DuoQuiz"
   },
+  "tags": [
+    {
+      "name": "System",
+      "description": "Service health and dependencies"
+    },
+    {
+      "name": "Auth",
+      "description": "Registration, login, token and password recovery"
+    },
+    {
+      "name": "Users",
+      "description": "Current user profile"
+    },
+    {
+      "name": "Subjects",
+      "description": "Owned subject CRUD"
+    },
+    {
+      "name": "Documents",
+      "description": "PDF upload, processing and source pages"
+    },
+    {
+      "name": "Quizzes",
+      "description": "Quiz generation, cache reuse and status polling"
+    },
+    {
+      "name": "Attempts",
+      "description": "IMMEDIATE and REVIEW_AFTER_SUBMIT quiz attempts"
+    },
+    {
+      "name": "Reviews",
+      "description": "Leitner Box 1-4 spaced repetition reviews"
+    },
+    {
+      "name": "Flags",
+      "description": "Question quality flagging"
+    },
+    {
+      "name": "Telemetry",
+      "description": "Source-opened events and aggregated quality/cost metrics"
+    }
+  ],
   "servers": [
     {
       "url": "http://localhost:4000"
@@ -86,6 +128,45 @@
           "dependencies"
         ]
       },
+      "PublicUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "fullName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "avatarUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reminderEnabled": {
+            "type": "boolean"
+          },
+          "reminderTime": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "fullName",
+          "avatarUrl",
+          "reminderEnabled",
+          "reminderTime"
+        ]
+      },
       "AuthTokensResponse": {
         "type": "object",
         "properties": {
@@ -96,36 +177,7 @@
             "type": "string"
           },
           "user": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "email": {
-                "type": "string",
-                "format": "email"
-              },
-              "fullName": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "reminderEnabled": {
-                "type": "boolean"
-              },
-              "reminderTime": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "email",
-              "fullName",
-              "reminderEnabled",
-              "reminderTime"
-            ]
+            "$ref": "#/components/schemas/PublicUser"
           }
         },
         "required": [
@@ -166,108 +218,435 @@
           "error"
         ]
       },
-      "RegisterRequest": {
+      "ForgotPasswordResponse": {
         "type": "object",
         "properties": {
-          "email": {
-            "type": "string",
-            "format": "email"
-          },
-          "password": {
-            "type": "string",
-            "minLength": 8
-          },
-          "fullName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
+          "message": {
+            "type": "string"
           }
         },
         "required": [
-          "email",
-          "password"
+          "message"
         ]
       },
-      "GenerateQuizRequest": {
+      "ResetTokenResponse": {
         "type": "object",
         "properties": {
+          "resetToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "resetToken"
+        ]
+      },
+      "UserResponse": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/PublicUser"
+          }
+        },
+        "required": [
+          "user"
+        ]
+      },
+      "Subject": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "color",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "SubjectsResponse": {
+        "type": "object",
+        "properties": {
+          "subjects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Subject"
+            }
+          }
+        },
+        "required": [
+          "subjects"
+        ]
+      },
+      "SubjectResponse": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "$ref": "#/components/schemas/Subject"
+          }
+        },
+        "required": [
+          "subject"
+        ]
+      },
+      "Document": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "subjectId": {
             "type": "string",
             "format": "uuid"
+          },
+          "originalFilename": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "UPLOADED",
+              "QUEUED",
+              "PARSING",
+              "READY",
+              "FAILED_PARSING"
+            ]
+          },
+          "pageCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "skippedPages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "page_number": {
+                  "type": "number"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "page_number",
+                "reason"
+              ]
+            }
+          },
+          "error": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "processedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "subjectId",
+          "originalFilename",
+          "sizeBytes",
+          "status",
+          "pageCount",
+          "skippedPages",
+          "error",
+          "createdAt",
+          "processedAt"
+        ]
+      },
+      "QuizSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "questionCount": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "GENERATING",
+              "READY",
+              "FAILED_LLM"
+            ]
+          },
+          "promptVersion": {
+            "type": "string"
           },
           "documentIds": {
             "type": "array",
             "items": {
               "type": "string",
               "format": "uuid"
-            },
-            "minItems": 1
+            }
           },
-          "questionCount": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 25,
-            "default": 10
+          "createdAt": {
+            "type": "string"
           }
         },
         "required": [
+          "id",
           "subjectId",
-          "documentIds"
+          "title",
+          "questionCount",
+          "status",
+          "promptVersion",
+          "documentIds",
+          "createdAt"
         ]
       },
-      "LeitnerAnswerResponse": {
+      "QuizQuestionPublic": {
         "type": "object",
         "properties": {
-          "isCorrect": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "questionText": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "difficulty": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "hasSource": {
             "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "questionText",
+          "options",
+          "difficulty"
+        ]
+      },
+      "AttemptSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quizSetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "IMMEDIATE",
+              "REVIEW_AFTER_SUBMIT"
+            ]
+          },
+          "totalQuestions": {
+            "type": "integer"
+          },
+          "score": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "quizSetId",
+          "mode",
+          "totalQuestions",
+          "score",
+          "startedAt",
+          "completedAt"
+        ]
+      },
+      "QuestionSource": {
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentName": {
+            "type": "string"
+          },
+          "pageNumber": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "bbox": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "width",
+              "height"
+            ]
+          }
+        },
+        "required": [
+          "documentId",
+          "documentName",
+          "pageNumber",
+          "bbox"
+        ]
+      },
+      "AttemptReviewItem": {
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "questionText": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "difficulty": {
+            "type": "string"
+          },
+          "selectedIndex": {
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "correctIndex": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 3
+            "type": "integer"
+          },
+          "isCorrect": {
+            "type": "boolean"
           },
           "explanation": {
             "type": "string"
           },
-          "previousBox": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 4
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuestionSource"
+            }
           },
-          "newBox": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 4
-          },
-          "intervalDays": {
-            "type": "integer"
-          },
-          "nextReviewAt": {
-            "type": "string",
-            "format": "date-time"
+          "sourceUnavailableReason": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
-          "isCorrect",
+          "questionId",
+          "questionText",
+          "options",
+          "difficulty",
+          "selectedIndex",
           "correctIndex",
+          "isCorrect",
           "explanation",
-          "previousBox",
-          "newBox",
-          "intervalDays",
-          "nextReviewAt"
-        ]
-      },
-      "LeitnerAnswerRequest": {
-        "type": "object",
-        "properties": {
-          "selectedIndex": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 3
-          }
-        },
-        "required": [
-          "selectedIndex"
+          "sources",
+          "sourceUnavailableReason"
         ]
       }
     },
@@ -276,6 +655,9 @@
   "paths": {
     "/api/v1/health": {
       "get": {
+        "tags": [
+          "System"
+        ],
         "summary": "Check backend and Docker dependencies health",
         "responses": {
           "200": {
@@ -284,6 +666,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HealthResponse"
+                },
+                "example": {
+                  "status": "ok",
+                  "service": "duoquiz-backend",
+                  "timestamp": "2026-11-21T10:00:00.000Z",
+                  "dependencies": {
+                    "postgres": "ok",
+                    "redis": "ok",
+                    "storage": "ok",
+                    "docling": "ok"
+                  }
                 }
               }
             }
@@ -303,12 +696,44 @@
     },
     "/api/v1/auth/register": {
       "post": {
+        "tags": [
+          "Auth"
+        ],
         "summary": "Register account with email and password",
+        "description": "Đổi email mẫu nếu tài khoản demo đã được đăng ký trước đó. Response trả token để dùng cho nút Authorize.",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RegisterRequest"
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  },
+                  "fullName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "email": "student.demo@example.com",
+                "password": "DemoPassword123!",
+                "fullName": "Nguyễn Văn Demo"
               }
             }
           }
@@ -320,16 +745,2526 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthTokensResponse"
+                },
+                "example": {
+                  "accessToken": "<access-token-from-register-or-login>",
+                  "refreshToken": "<refresh-token-from-register-or-login>",
+                  "user": {
+                    "id": "2f6f52fa-60f2-4a36-94b8-21cd4c5d53ef",
+                    "email": "student.demo@example.com",
+                    "fullName": "Nguyễn Văn Demo",
+                    "avatarUrl": null,
+                    "reminderEnabled": true,
+                    "reminderTime": "20:00"
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Validation error",
+            "description": "Error envelope",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Login with email and password",
+        "description": "Dùng email/password đã tạo ở bước Register.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "email": "student.demo@example.com",
+                "password": "DemoPassword123!"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokensResponse"
+                },
+                "example": {
+                  "accessToken": "<access-token-from-register-or-login>",
+                  "refreshToken": "<refresh-token-from-register-or-login>",
+                  "user": {
+                    "id": "2f6f52fa-60f2-4a36-94b8-21cd4c5d53ef",
+                    "email": "student.demo@example.com",
+                    "fullName": "Nguyễn Văn Demo",
+                    "avatarUrl": null,
+                    "reminderEnabled": true,
+                    "reminderTime": "20:00"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Login or register with a Google ID Token",
+        "description": "Thay giá trị mẫu bằng Google ID Token thật lấy từ ứng dụng mobile; không dùng OAuth client secret.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "idToken": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "idToken"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "idToken": "<google-id-token-from-mobile>"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokensResponse"
+                },
+                "example": {
+                  "accessToken": "<access-token-from-register-or-login>",
+                  "refreshToken": "<refresh-token-from-register-or-login>",
+                  "user": {
+                    "id": "2f6f52fa-60f2-4a36-94b8-21cd4c5d53ef",
+                    "email": "student.demo@example.com",
+                    "fullName": "Nguyễn Văn Demo",
+                    "avatarUrl": null,
+                    "reminderEnabled": true,
+                    "reminderTime": "20:00"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Rotate refresh token",
+        "description": "Dán refreshToken từ Register/Login. Sau khi thành công phải thay cả accessToken và refreshToken cũ.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "refreshToken": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "refreshToken"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "refreshToken": "<refresh-token-from-register-or-login>"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tokens rotated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokensResponse"
+                },
+                "example": {
+                  "accessToken": "<access-token-from-register-or-login>",
+                  "refreshToken": "<refresh-token-from-register-or-login>",
+                  "user": {
+                    "id": "2f6f52fa-60f2-4a36-94b8-21cd4c5d53ef",
+                    "email": "student.demo@example.com",
+                    "fullName": "Nguyễn Văn Demo",
+                    "avatarUrl": null,
+                    "reminderEnabled": true,
+                    "reminderTime": "20:00"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Revoke refresh token",
+        "description": "Dán refresh token hiện tại để thu hồi phiên đăng nhập.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "refreshToken": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "refreshToken"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "refreshToken": "<current-refresh-token>"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Logged out"
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Send a password reset OTP by email",
+        "description": "Phải dùng email thật đã đăng ký nếu muốn nhận OTP qua SMTP. Response luôn chung chung để không làm lộ tài khoản.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "format": "email"
+                  }
+                },
+                "required": [
+                  "email"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "email": "student.demo@example.com"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Request accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForgotPasswordResponse"
+                },
+                "example": {
+                  "message": "Nếu email tồn tại, mã đặt lại mật khẩu sẽ được gửi."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/verify-otp": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Verify a six-digit reset OTP",
+        "description": "Nhập mã OTP 6 chữ số nhận được qua email. Không chia sẻ hoặc ghi OTP vào source code.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "format": "email"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "email",
+                  "code"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "email": "student.demo@example.com",
+                "code": "123456"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OTP verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetTokenResponse"
+                },
+                "example": {
+                  "resetToken": "<reset-token-from-verify-otp>"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Reset password with a short-lived reset token",
+        "description": "Dán resetToken từ Verify OTP và đặt mật khẩu mới tối thiểu 8 ký tự.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "resetToken": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "resetToken",
+                  "newPassword"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "resetToken": "<reset-token-from-verify-otp>",
+                "newPassword": "NewDemoPassword123!"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password reset"
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get current user profile",
+        "description": "Bấm Authorize và dán accessToken nhận từ Register/Login trước khi Execute.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                },
+                "example": {
+                  "user": {
+                    "id": "2f6f52fa-60f2-4a36-94b8-21cd4c5d53ef",
+                    "email": "student.demo@example.com",
+                    "fullName": "Nguyễn Văn Demo",
+                    "avatarUrl": null,
+                    "reminderEnabled": true,
+                    "reminderTime": "20:00"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update current user profile and reminder preferences",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "reminderEnabled": {
+                    "type": "boolean"
+                  },
+                  "reminderTime": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              },
+              "example": {
+                "fullName": "Nguyễn Văn Demo",
+                "reminderEnabled": true,
+                "reminderTime": "20:00"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                },
+                "example": {
+                  "user": {
+                    "id": "2f6f52fa-60f2-4a36-94b8-21cd4c5d53ef",
+                    "email": "student.demo@example.com",
+                    "fullName": "Nguyễn Văn Demo",
+                    "avatarUrl": null,
+                    "reminderEnabled": true,
+                    "reminderTime": "20:00"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/subjects": {
+      "get": {
+        "tags": [
+          "Subjects"
+        ],
+        "summary": "List current user's subjects",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Subject list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectsResponse"
+                },
+                "example": {
+                  "subjects": [
+                    {
+                      "id": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                      "name": "Cơ sở dữ liệu",
+                      "description": "Tài liệu và quiz môn Cơ sở dữ liệu",
+                      "color": "#4F46E5",
+                      "createdAt": "2026-11-21T10:00:00.000Z",
+                      "updatedAt": "2026-11-21T10:00:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Subjects"
+        ],
+        "summary": "Create a subject",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 1000
+                  },
+                  "color": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 20
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "name": "Cơ sở dữ liệu",
+                "description": "Tài liệu và quiz môn Cơ sở dữ liệu",
+                "color": "#4F46E5"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Subject created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectResponse"
+                },
+                "example": {
+                  "subject": {
+                    "id": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                    "name": "Cơ sở dữ liệu",
+                    "description": "Tài liệu và quiz môn Cơ sở dữ liệu",
+                    "color": "#4F46E5",
+                    "createdAt": "2026-11-21T10:00:00.000Z",
+                    "updatedAt": "2026-11-21T10:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/subjects/{subjectId}": {
+      "get": {
+        "tags": [
+          "Subjects"
+        ],
+        "summary": "Get an owned subject",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "subjectId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Subject details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectResponse"
+                },
+                "example": {
+                  "subject": {
+                    "id": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                    "name": "Cơ sở dữ liệu",
+                    "description": "Tài liệu và quiz môn Cơ sở dữ liệu",
+                    "color": "#4F46E5",
+                    "createdAt": "2026-11-21T10:00:00.000Z",
+                    "updatedAt": "2026-11-21T10:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Subjects"
+        ],
+        "summary": "Update an owned subject",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "subjectId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 1000
+                  },
+                  "color": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 20
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              },
+              "example": {
+                "name": "Cơ sở dữ liệu nâng cao",
+                "description": "Đã cập nhật mô tả",
+                "color": "#7C3AED"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Subject updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectResponse"
+                },
+                "example": {
+                  "subject": {
+                    "id": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                    "name": "Cơ sở dữ liệu nâng cao",
+                    "description": "Đã cập nhật mô tả",
+                    "color": "#7C3AED",
+                    "createdAt": "2026-11-21T10:00:00.000Z",
+                    "updatedAt": "2026-11-21T10:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Subjects"
+        ],
+        "summary": "Delete an owned subject after its PDF documents are removed; related quizzes cascade",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "subjectId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Subject deleted"
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Create PDF and presigned upload URL",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Upload raw PDF with PUT to uploadUrl using the returned Content-Type header, then call /process. Maximum 25 MB.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "subjectId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "originalFilename": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "pattern": "\\.[pP][dD][fF]$"
+                  },
+                  "mimeType": {
+                    "type": "string",
+                    "enum": [
+                      "application/pdf"
+                    ]
+                  },
+                  "sizeBytes": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 26214400
+                  }
+                },
+                "required": [
+                  "subjectId",
+                  "originalFilename",
+                  "mimeType",
+                  "sizeBytes"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "subjectId": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                "originalFilename": "lecture-01.pdf",
+                "mimeType": "application/pdf",
+                "sizeBytes": 102400
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "document": {
+                      "$ref": "#/components/schemas/Document"
+                    },
+                    "uploadUrl": {
+                      "type": "string"
+                    },
+                    "uploadMethod": {
+                      "type": "string"
+                    },
+                    "uploadHeaders": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "uploadExpiresInSeconds": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "document",
+                    "uploadUrl",
+                    "uploadMethod",
+                    "uploadHeaders",
+                    "uploadExpiresInSeconds"
+                  ]
+                },
+                "example": {
+                  "document": {
+                    "id": "bce9f36f-f369-49c7-88a9-91f75d66033d",
+                    "subjectId": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                    "originalFilename": "lecture-01.pdf",
+                    "sizeBytes": 102400,
+                    "status": "UPLOADED",
+                    "pageCount": null,
+                    "skippedPages": [],
+                    "error": null,
+                    "createdAt": "2026-11-21T10:00:00.000Z",
+                    "processedAt": null
+                  },
+                  "uploadUrl": "<presigned-put-url>",
+                  "uploadMethod": "PUT",
+                  "uploadHeaders": {
+                    "Content-Type": "application/pdf"
+                  },
+                  "uploadExpiresInSeconds": 300
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "List owned PDFs",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "subjectId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owned documents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Document"
+                      }
+                    }
+                  },
+                  "required": [
+                    "documents"
+                  ]
+                },
+                "example": {
+                  "documents": [
+                    {
+                      "id": "bce9f36f-f369-49c7-88a9-91f75d66033d",
+                      "subjectId": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                      "originalFilename": "lecture-01.pdf",
+                      "sizeBytes": 102400,
+                      "status": "UPLOADED",
+                      "pageCount": null,
+                      "skippedPages": [],
+                      "error": null,
+                      "createdAt": "2026-11-21T10:00:00.000Z",
+                      "processedAt": null
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{documentId}": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Document details and skipped page list",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "documentId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Document details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "document": {
+                      "$ref": "#/components/schemas/Document"
+                    },
+                    "pages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pageNumber": {
+                            "type": "number"
+                          },
+                          "isSkipped": {
+                            "type": "boolean"
+                          },
+                          "skipReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "pageNumber",
+                          "isSkipped",
+                          "skipReason"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "document",
+                    "pages"
+                  ]
+                },
+                "example": {
+                  "document": {
+                    "id": "bce9f36f-f369-49c7-88a9-91f75d66033d",
+                    "subjectId": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                    "originalFilename": "lecture-01.pdf",
+                    "sizeBytes": 102400,
+                    "status": "UPLOADED",
+                    "pageCount": null,
+                    "skippedPages": [],
+                    "error": null,
+                    "createdAt": "2026-11-21T10:00:00.000Z",
+                    "processedAt": null
+                  },
+                  "pages": []
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Delete PDF and its WebP images",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "documentId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{documentId}/process": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Verify uploaded object and enqueue PDF processing",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "documentId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Queued or already processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "document": {
+                      "$ref": "#/components/schemas/Document"
+                    },
+                    "queued": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "document",
+                    "queued"
+                  ]
+                },
+                "example": {
+                  "document": {
+                    "id": "bce9f36f-f369-49c7-88a9-91f75d66033d",
+                    "subjectId": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                    "originalFilename": "lecture-01.pdf",
+                    "sizeBytes": 102400,
+                    "status": "QUEUED",
+                    "pageCount": null,
+                    "skippedPages": [],
+                    "error": null,
+                    "createdAt": "2026-11-21T10:00:00.000Z",
+                    "processedAt": null
+                  },
+                  "queued": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{documentId}/status": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Poll processing status",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "documentId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "document": {
+                      "$ref": "#/components/schemas/Document"
+                    },
+                    "progress": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "document",
+                    "progress"
+                  ]
+                },
+                "example": {
+                  "document": {
+                    "id": "bce9f36f-f369-49c7-88a9-91f75d66033d",
+                    "subjectId": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                    "originalFilename": "lecture-01.pdf",
+                    "sizeBytes": 102400,
+                    "status": "READY",
+                    "pageCount": 3,
+                    "skippedPages": [
+                      {
+                        "page_number": 2,
+                        "reason": "LOW_TEXT_CONTENT"
+                      }
+                    ],
+                    "error": null,
+                    "createdAt": "2026-11-21T10:00:00.000Z",
+                    "processedAt": null
+                  },
+                  "progress": 100
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{documentId}/pages/{pageNumber}": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Get signed WebP page URL",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "documentId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true,
+            "name": "pageNumber",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page image",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "page": {
+                      "type": "object",
+                      "properties": {
+                        "pageNumber": {
+                          "type": "number"
+                        },
+                        "width": {
+                          "type": "number"
+                        },
+                        "height": {
+                          "type": "number"
+                        },
+                        "isSkipped": {
+                          "type": "boolean"
+                        },
+                        "skipReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "previousPageNumber": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "nextPageNumber": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "imageUrl": {
+                          "type": "string"
+                        },
+                        "imageExpiresInSeconds": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "pageNumber",
+                        "width",
+                        "height",
+                        "isSkipped",
+                        "skipReason",
+                        "previousPageNumber",
+                        "nextPageNumber",
+                        "imageUrl",
+                        "imageExpiresInSeconds"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "page"
+                  ]
+                },
+                "example": {
+                  "page": {
+                    "pageNumber": 1,
+                    "width": 1440,
+                    "height": 1920,
+                    "isSkipped": false,
+                    "skipReason": null,
+                    "previousPageNumber": null,
+                    "nextPageNumber": 2,
+                    "imageUrl": "<presigned-webp-url>",
+                    "imageExpiresInSeconds": 900
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
                 }
               }
             }
@@ -339,41 +3274,218 @@
     },
     "/api/v1/quizzes/generate": {
       "post": {
-        "summary": "Generate or reuse cached quiz from selected PDF documents (1-25 questions)",
+        "tags": [
+          "Quizzes"
+        ],
+        "summary": "Generate a quiz from READY documents (or reuse valid user cache)",
+        "description": "Trả 200 nếu cache hit; trả 202 (GENERATING) nếu cache miss và đẩy job vào BullMQ để FE poll GET /quizzes/{quizId}.",
         "security": [
           {
             "BearerAuth": []
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenerateQuizRequest"
+                "type": "object",
+                "properties": {
+                  "subjectId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "documentIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 1,
+                    "maxItems": 20
+                  },
+                  "questionCount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 25,
+                    "default": 10
+                  },
+                  "difficulty": {
+                    "type": "string",
+                    "enum": [
+                      "easy",
+                      "medium",
+                      "hard",
+                      "mixed"
+                    ],
+                    "default": "mixed"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  }
+                },
+                "required": [
+                  "subjectId",
+                  "documentIds"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "subjectId": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                "documentIds": [
+                  "bce9f36f-f369-49c7-88a9-91f75d66033d"
+                ],
+                "questionCount": 10,
+                "difficulty": "mixed"
               }
             }
           }
         },
         "responses": {
-          "202": {
-            "description": "Quiz generation queued or cache hit returned",
+          "200": {
+            "description": "Reused cached READY quiz",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "quizSetId": {
-                      "type": "string",
-                      "format": "uuid"
+                    "quiz": {
+                      "$ref": "#/components/schemas/QuizSummary"
                     },
                     "cacheHit": {
                       "type": "boolean"
                     }
                   },
                   "required": [
-                    "quizSetId",
+                    "quiz",
                     "cacheHit"
                   ]
+                },
+                "example": {
+                  "quiz": {
+                    "id": "8b7d4e21-3c65-4e3f-9d1a-6a1f2b3c4d5e",
+                    "subjectId": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                    "title": "Cơ sở dữ liệu — lecture-01",
+                    "questionCount": 10,
+                    "status": "READY",
+                    "promptVersion": "quiz-v1",
+                    "documentIds": [
+                      "bce9f36f-f369-49c7-88a9-91f75d66033d"
+                    ],
+                    "createdAt": "2026-11-23T00:00:00.000Z"
+                  },
+                  "cacheHit": true
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Quiz generation enqueued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "quiz": {
+                      "$ref": "#/components/schemas/QuizSummary"
+                    },
+                    "cacheHit": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "quiz",
+                    "cacheHit"
+                  ]
+                },
+                "example": {
+                  "quiz": {
+                    "id": "8b7d4e21-3c65-4e3f-9d1a-6a1f2b3c4d5e",
+                    "subjectId": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                    "title": "Cơ sở dữ liệu — lecture-01",
+                    "questionCount": 10,
+                    "status": "GENERATING",
+                    "promptVersion": "quiz-v1",
+                    "documentIds": [
+                      "bce9f36f-f369-49c7-88a9-91f75d66033d"
+                    ],
+                    "createdAt": "2026-11-23T00:00:00.000Z"
+                  },
+                  "cacheHit": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
                 }
               }
             }
@@ -381,9 +3493,807 @@
         }
       }
     },
-    "/api/v1/reviews/{questionId}/answer": {
+    "/api/v1/quizzes": {
+      "get": {
+        "tags": [
+          "Quizzes"
+        ],
+        "summary": "List owned quizzes (optionally filtered by subjectId)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "subjectId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owned quizzes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "quizzes": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/QuizSummary"
+                      }
+                    }
+                  },
+                  "required": [
+                    "quizzes"
+                  ]
+                },
+                "example": {
+                  "quizzes": [
+                    {
+                      "id": "8b7d4e21-3c65-4e3f-9d1a-6a1f2b3c4d5e",
+                      "subjectId": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                      "title": "Cơ sở dữ liệu — lecture-01",
+                      "questionCount": 10,
+                      "status": "READY",
+                      "promptVersion": "quiz-v1",
+                      "documentIds": [
+                        "bce9f36f-f369-49c7-88a9-91f75d66033d"
+                      ],
+                      "createdAt": "2026-11-23T00:00:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quizzes/{quizId}": {
+      "get": {
+        "tags": [
+          "Quizzes"
+        ],
+        "summary": "Get quiz status, metadata and active questions (without answers)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "quizId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Quiz details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "quiz": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/QuizSummary"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "error": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "code": {
+                                  "type": "string"
+                                },
+                                "message": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "message"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "error"
+                          ]
+                        }
+                      ]
+                    },
+                    "questions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/QuizQuestionPublic"
+                      }
+                    }
+                  },
+                  "required": [
+                    "quiz",
+                    "questions"
+                  ]
+                },
+                "example": {
+                  "quiz": {
+                    "id": "8b7d4e21-3c65-4e3f-9d1a-6a1f2b3c4d5e",
+                    "subjectId": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                    "title": "Cơ sở dữ liệu — lecture-01",
+                    "questionCount": 10,
+                    "status": "READY",
+                    "promptVersion": "quiz-v1",
+                    "documentIds": [
+                      "bce9f36f-f369-49c7-88a9-91f75d66033d"
+                    ],
+                    "createdAt": "2026-11-23T00:00:00.000Z",
+                    "error": null
+                  },
+                  "questions": [
+                    {
+                      "id": "4f3e2d1c-1234-4a5b-8c9d-0e1f2a3b4c5d",
+                      "questionText": "Khóa chính (Primary Key) trong bảng quan hệ có tính chất nào sau đây?",
+                      "options": [
+                        "Duy nhất và không nhận giá trị NULL",
+                        "Có thể trùng lặp giữa các hàng",
+                        "Bắt buộc phải là kiểu chuỗi",
+                        "Chỉ được phép có tối đa 1 cột"
+                      ],
+                      "difficulty": "medium",
+                      "status": "ACTIVE",
+                      "hasSource": true
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quizzes/{quizId}/attempts": {
       "post": {
-        "summary": "Submit review answer and update 4-box Leitner schedule",
+        "tags": [
+          "Attempts"
+        ],
+        "summary": "Start a quiz attempt in IMMEDIATE or REVIEW_AFTER_SUBMIT mode",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "quizId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "IMMEDIATE",
+                      "REVIEW_AFTER_SUBMIT"
+                    ]
+                  }
+                },
+                "required": [
+                  "mode"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "mode": "IMMEDIATE"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Attempt created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "attempt": {
+                      "$ref": "#/components/schemas/AttemptSummary"
+                    },
+                    "questions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/QuizQuestionPublic"
+                      }
+                    }
+                  },
+                  "required": [
+                    "attempt",
+                    "questions"
+                  ]
+                },
+                "example": {
+                  "attempt": {
+                    "id": "9a8b7c6d-4321-4e5f-9a0b-1c2d3e4f5a6b",
+                    "quizSetId": "8b7d4e21-3c65-4e3f-9d1a-6a1f2b3c4d5e",
+                    "mode": "IMMEDIATE",
+                    "totalQuestions": 10,
+                    "score": null,
+                    "startedAt": "2026-11-23T00:05:00.000Z",
+                    "completedAt": null
+                  },
+                  "questions": [
+                    {
+                      "id": "4f3e2d1c-1234-4a5b-8c9d-0e1f2a3b4c5d",
+                      "questionText": "Khóa chính (Primary Key) trong bảng quan hệ có tính chất nào sau đây?",
+                      "options": [
+                        "Duy nhất và không nhận giá trị NULL",
+                        "Có thể trùng lặp giữa các hàng",
+                        "Bắt buộc phải là kiểu chuỗi",
+                        "Chỉ được phép có tối đa 1 cột"
+                      ],
+                      "difficulty": "medium"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attempts/{attemptId}/answers": {
+      "post": {
+        "tags": [
+          "Attempts"
+        ],
+        "summary": "Submit an answer for a question in an attempt",
+        "description": "Với mode IMMEDIATE: trả kèm isCorrect, correctIndex, explanation và sources. Với mode REVIEW_AFTER_SUBMIT: chỉ trả xác nhận đã ghi lựa chọn (không lộ đáp án).",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "attemptId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "questionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "selectedIndex": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  }
+                },
+                "required": [
+                  "questionId",
+                  "selectedIndex"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "questionId": "4f3e2d1c-1234-4a5b-8c9d-0e1f2a3b4c5d",
+                "selectedIndex": 0
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "attemptId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "questionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "selectedIndex": {
+                      "type": "integer"
+                    },
+                    "alreadyAnswered": {
+                      "type": "boolean"
+                    },
+                    "recorded": {
+                      "type": "boolean"
+                    },
+                    "isCorrect": {
+                      "type": "boolean"
+                    },
+                    "correctIndex": {
+                      "type": "integer"
+                    },
+                    "explanation": {
+                      "type": "string"
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/QuestionSource"
+                      }
+                    },
+                    "sourceUnavailableReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "attemptId",
+                    "questionId",
+                    "selectedIndex",
+                    "alreadyAnswered",
+                    "recorded"
+                  ]
+                },
+                "example": {
+                  "attemptId": "9a8b7c6d-4321-4e5f-9a0b-1c2d3e4f5a6b",
+                  "questionId": "4f3e2d1c-1234-4a5b-8c9d-0e1f2a3b4c5d",
+                  "selectedIndex": 0,
+                  "alreadyAnswered": false,
+                  "recorded": true,
+                  "isCorrect": true,
+                  "correctIndex": 0,
+                  "explanation": "Khóa chính xác định duy nhất mỗi bản ghi và không được phép NULL.",
+                  "sources": [
+                    {
+                      "documentId": "bce9f36f-f369-49c7-88a9-91f75d66033d",
+                      "documentName": "lecture-01.pdf",
+                      "pageNumber": 1,
+                      "bbox": {
+                        "x": 0.08,
+                        "y": 0.14,
+                        "width": 0.84,
+                        "height": 0.22
+                      }
+                    }
+                  ],
+                  "sourceUnavailableReason": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attempts/{attemptId}/complete": {
+      "post": {
+        "tags": [
+          "Attempts"
+        ],
+        "summary": "Complete an attempt, score once, push wrong answers to Leitner Box 1 and return full review",
+        "description": "Idempotent: gọi lặp trả cùng kết quả, không tạo trùng thẻ Leitner.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "attemptId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attempt completed with full review",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "attempt": {
+                      "$ref": "#/components/schemas/AttemptSummary"
+                    },
+                    "review": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AttemptReviewItem"
+                      }
+                    }
+                  },
+                  "required": [
+                    "attempt",
+                    "review"
+                  ]
+                },
+                "example": {
+                  "attempt": {
+                    "id": "9a8b7c6d-4321-4e5f-9a0b-1c2d3e4f5a6b",
+                    "quizSetId": "8b7d4e21-3c65-4e3f-9d1a-6a1f2b3c4d5e",
+                    "mode": "REVIEW_AFTER_SUBMIT",
+                    "totalQuestions": 10,
+                    "score": 8,
+                    "startedAt": "2026-11-23T00:05:00.000Z",
+                    "completedAt": "2026-11-23T00:12:00.000Z"
+                  },
+                  "review": [
+                    {
+                      "questionId": "4f3e2d1c-1234-4a5b-8c9d-0e1f2a3b4c5d",
+                      "questionText": "Khóa chính (Primary Key) trong bảng quan hệ có tính chất nào sau đây?",
+                      "options": [
+                        "Duy nhất và không nhận giá trị NULL",
+                        "Có thể trùng lặp giữa các hàng",
+                        "Bắt buộc phải là kiểu chuỗi",
+                        "Chỉ được phép có tối đa 1 cột"
+                      ],
+                      "difficulty": "medium",
+                      "selectedIndex": 0,
+                      "correctIndex": 0,
+                      "isCorrect": true,
+                      "explanation": "Khóa chính xác định duy nhất mỗi bản ghi và không được phép NULL.",
+                      "sources": [
+                        {
+                          "documentId": "bce9f36f-f369-49c7-88a9-91f75d66033d",
+                          "documentName": "lecture-01.pdf",
+                          "pageNumber": 1,
+                          "bbox": {
+                            "x": 0.08,
+                            "y": 0.14,
+                            "width": 0.84,
+                            "height": 0.22
+                          }
+                        }
+                      ],
+                      "sourceUnavailableReason": null
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/questions/{questionId}/flags": {
+      "post": {
+        "tags": [
+          "Flags"
+        ],
+        "summary": "Flag a question as wrong/unclear (unique per user/question)",
         "security": [
           {
             "BearerAuth": []
@@ -401,21 +4311,1263 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LeitnerAnswerRequest"
+                "type": "object",
+                "properties": {
+                  "reasonCode": {
+                    "type": "string",
+                    "enum": [
+                      "WRONG_ANSWER",
+                      "WRONG_SOURCE",
+                      "UNCLEAR",
+                      "OFF_TOPIC",
+                      "OTHER"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reasonCode"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "reasonCode": "WRONG_SOURCE",
+                "note": "Trang nguồn không khớp với giải thích."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Flag created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "flag": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "questionId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "reasonCode": {
+                          "type": "string"
+                        },
+                        "note": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "questionId",
+                        "reasonCode",
+                        "note",
+                        "createdAt"
+                      ]
+                    },
+                    "questionStatus": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVE",
+                        "UNDER_REVIEW",
+                        "HIDDEN"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "flag",
+                    "questionStatus"
+                  ]
+                },
+                "example": {
+                  "flag": {
+                    "id": "11111111-2222-4333-8444-555555555555",
+                    "questionId": "4f3e2d1c-1234-4a5b-8c9d-0e1f2a3b4c5d",
+                    "reasonCode": "WRONG_SOURCE",
+                    "note": "Trang nguồn không khớp với giải thích.",
+                    "createdAt": "2026-11-23T00:15:00.000Z"
+                  },
+                  "questionStatus": "UNDER_REVIEW"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/telemetry/source-opened": {
+      "post": {
+        "tags": [
+          "Telemetry"
+        ],
+        "summary": "Record when the user explicitly opens a source page",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "questionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "documentId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "pageNumber": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "attemptId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reviewEventId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "hadBbox": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                },
+                "required": [
+                  "questionId",
+                  "documentId",
+                  "pageNumber"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "questionId": "4f3e2d1c-1234-4a5b-8c9d-0e1f2a3b4c5d",
+                "documentId": "bce9f36f-f369-49c7-88a9-91f75d66033d",
+                "pageNumber": 1,
+                "attemptId": "9a8b7c6d-4321-4e5f-9a0b-1c2d3e4f5a6b",
+                "hadBbox": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Source open event recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "attemptId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "reviewEventId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "questionId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "documentId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "pageNumber": {
+                          "type": "integer"
+                        },
+                        "hadBbox": {
+                          "type": "boolean"
+                        },
+                        "openedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "attemptId",
+                        "reviewEventId",
+                        "questionId",
+                        "documentId",
+                        "pageNumber",
+                        "hadBbox",
+                        "openedAt"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "event"
+                  ]
+                },
+                "example": {
+                  "event": {
+                    "id": "22222222-3333-4444-8555-666666666666",
+                    "attemptId": "9a8b7c6d-4321-4e5f-9a0b-1c2d3e4f5a6b",
+                    "reviewEventId": null,
+                    "questionId": "4f3e2d1c-1234-4a5b-8c9d-0e1f2a3b4c5d",
+                    "documentId": "bce9f36f-f369-49c7-88a9-91f75d66033d",
+                    "pageNumber": 1,
+                    "hadBbox": true,
+                    "openedAt": "2026-11-23T00:16:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/telemetry/metrics": {
+      "get": {
+        "tags": [
+          "Telemetry"
+        ],
+        "summary": "Aggregate all 10 DuoQuiz observability KPIs, LLM usage/cost and hypothesis thresholds",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregated telemetry metrics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "metrics": {
+                      "type": "object",
+                      "properties": {
+                        "uploadToReadyRate": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "numerator": {
+                              "type": "number"
+                            },
+                            "denominator": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "numerator",
+                            "denominator"
+                          ]
+                        },
+                        "skippedPagesRatio": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "numerator": {
+                              "type": "number"
+                            },
+                            "denominator": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "numerator",
+                            "denominator"
+                          ]
+                        },
+                        "quizCompletionRate": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "numerator": {
+                              "type": "number"
+                            },
+                            "denominator": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "numerator",
+                            "denominator"
+                          ]
+                        },
+                        "sourceOpenRate": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "numerator": {
+                              "type": "number"
+                            },
+                            "denominator": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "numerator",
+                            "denominator"
+                          ]
+                        },
+                        "flagRate": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "numerator": {
+                              "type": "number"
+                            },
+                            "denominator": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "numerator",
+                            "denominator"
+                          ]
+                        },
+                        "wrongToRightRecovery": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "numerator": {
+                              "type": "number"
+                            },
+                            "denominator": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "numerator",
+                            "denominator"
+                          ]
+                        },
+                        "weeklyActiveReviewDays": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "numerator": {
+                              "type": "number"
+                            },
+                            "denominator": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "numerator",
+                            "denominator"
+                          ]
+                        },
+                        "reminderOptOutRate": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "numerator": {
+                              "type": "number"
+                            },
+                            "denominator": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "numerator",
+                            "denominator"
+                          ]
+                        },
+                        "costPerReadyDocumentUsd": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "numerator": {
+                              "type": "number"
+                            },
+                            "denominator": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "numerator",
+                            "denominator"
+                          ]
+                        },
+                        "cacheReuseRate": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "numerator": {
+                              "type": "number"
+                            },
+                            "denominator": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "numerator",
+                            "denominator"
+                          ]
+                        },
+                        "llmUsage": {
+                          "type": "object",
+                          "properties": {
+                            "inputTokens": {
+                              "type": "number"
+                            },
+                            "outputTokens": {
+                              "type": "number"
+                            },
+                            "cachedTokens": {
+                              "type": "number"
+                            },
+                            "estimatedCostUsd": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "inputTokens",
+                            "outputTokens",
+                            "cachedTokens",
+                            "estimatedCostUsd"
+                          ]
+                        },
+                        "hypothesisChecks": {
+                          "type": "object",
+                          "properties": {
+                            "sourceOpenTargetThreshold": {
+                              "type": "number"
+                            },
+                            "sourceOpenTargetMet": {
+                              "type": [
+                                "boolean",
+                                "null"
+                              ]
+                            },
+                            "flagAcceptableMaxThreshold": {
+                              "type": "number"
+                            },
+                            "flagStopPipelineThreshold": {
+                              "type": "number"
+                            },
+                            "flagRateStatus": {
+                              "type": "string",
+                              "enum": [
+                                "INSUFFICIENT_DATA",
+                                "ACCEPTABLE",
+                                "WARNING",
+                                "STOP_AND_FIX_PIPELINE"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "sourceOpenTargetThreshold",
+                            "sourceOpenTargetMet",
+                            "flagAcceptableMaxThreshold",
+                            "flagStopPipelineThreshold",
+                            "flagRateStatus"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "uploadToReadyRate",
+                        "skippedPagesRatio",
+                        "quizCompletionRate",
+                        "sourceOpenRate",
+                        "flagRate",
+                        "wrongToRightRecovery",
+                        "weeklyActiveReviewDays",
+                        "reminderOptOutRate",
+                        "costPerReadyDocumentUsd",
+                        "cacheReuseRate",
+                        "llmUsage",
+                        "hypothesisChecks"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "metrics"
+                  ]
+                },
+                "example": {
+                  "metrics": {
+                    "uploadToReadyRate": {
+                      "value": 1,
+                      "numerator": 2,
+                      "denominator": 2
+                    },
+                    "skippedPagesRatio": {
+                      "value": 0.1,
+                      "numerator": 1,
+                      "denominator": 10
+                    },
+                    "quizCompletionRate": {
+                      "value": 1,
+                      "numerator": 2,
+                      "denominator": 2
+                    },
+                    "sourceOpenRate": {
+                      "value": 0.5,
+                      "numerator": 1,
+                      "denominator": 2
+                    },
+                    "flagRate": {
+                      "value": 0.05,
+                      "numerator": 1,
+                      "denominator": 20
+                    },
+                    "wrongToRightRecovery": {
+                      "value": 0.75,
+                      "numerator": 3,
+                      "denominator": 4
+                    },
+                    "weeklyActiveReviewDays": {
+                      "value": 0.4286,
+                      "numerator": 3,
+                      "denominator": 7
+                    },
+                    "reminderOptOutRate": {
+                      "value": 0,
+                      "numerator": 0,
+                      "denominator": 1
+                    },
+                    "costPerReadyDocumentUsd": {
+                      "value": 0.00045,
+                      "numerator": 0.0009,
+                      "denominator": 2
+                    },
+                    "cacheReuseRate": {
+                      "value": 0.3333,
+                      "numerator": 1,
+                      "denominator": 3
+                    },
+                    "llmUsage": {
+                      "inputTokens": 4200,
+                      "outputTokens": 1200,
+                      "cachedTokens": 0,
+                      "estimatedCostUsd": 0.0009
+                    },
+                    "hypothesisChecks": {
+                      "sourceOpenTargetThreshold": 0.3,
+                      "sourceOpenTargetMet": true,
+                      "flagAcceptableMaxThreshold": 0.1,
+                      "flagStopPipelineThreshold": 0.2,
+                      "flagRateStatus": "ACCEPTABLE"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reviews/due": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "List due Leitner review cards (nextReviewAt <= now) and Box 1-4 summary",
+        "description": "Chỉ trả thẻ của user đã đến hạn ôn (UTC), không lộ đáp án trước khi trả lời.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "subjectId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Due review cards",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "object",
+                      "properties": {
+                        "totalCards": {
+                          "type": "integer"
+                        },
+                        "dueCount": {
+                          "type": "integer"
+                        },
+                        "masteredCount": {
+                          "type": "integer"
+                        },
+                        "boxes": {
+                          "type": "object",
+                          "properties": {
+                            "box1": {
+                              "type": "integer"
+                            },
+                            "box2": {
+                              "type": "integer"
+                            },
+                            "box3": {
+                              "type": "integer"
+                            },
+                            "box4": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "box1",
+                            "box2",
+                            "box3",
+                            "box4"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "totalCards",
+                        "dueCount",
+                        "masteredCount",
+                        "boxes"
+                      ]
+                    },
+                    "dueCards": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "cardId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "questionId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "subjectId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "subjectName": {
+                            "type": "string"
+                          },
+                          "box": {
+                            "type": "integer"
+                          },
+                          "intervalDays": {
+                            "type": "integer"
+                          },
+                          "wrongCount": {
+                            "type": "integer"
+                          },
+                          "correctStreak": {
+                            "type": "integer"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ACTIVE",
+                              "MASTERED"
+                            ]
+                          },
+                          "lastReviewedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "nextReviewAt": {
+                            "type": "string"
+                          },
+                          "question": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "questionText": {
+                                "type": "string"
+                              },
+                              "options": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "difficulty": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "questionText",
+                              "options",
+                              "difficulty"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "cardId",
+                          "questionId",
+                          "subjectId",
+                          "subjectName",
+                          "box",
+                          "intervalDays",
+                          "wrongCount",
+                          "correctStreak",
+                          "status",
+                          "lastReviewedAt",
+                          "nextReviewAt",
+                          "question"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "dueCards"
+                  ]
+                },
+                "example": {
+                  "summary": {
+                    "totalCards": 4,
+                    "dueCount": 1,
+                    "masteredCount": 1,
+                    "boxes": {
+                      "box1": 2,
+                      "box2": 1,
+                      "box3": 0,
+                      "box4": 1
+                    }
+                  },
+                  "dueCards": [
+                    {
+                      "cardId": "33333333-4444-4555-8666-777777777777",
+                      "questionId": "4f3e2d1c-1234-4a5b-8c9d-0e1f2a3b4c5d",
+                      "subjectId": "a9484cc4-d991-4e9e-8329-f4a707761640",
+                      "subjectName": "Cơ sở dữ liệu",
+                      "box": 1,
+                      "intervalDays": 1,
+                      "wrongCount": 1,
+                      "correctStreak": 0,
+                      "status": "ACTIVE",
+                      "lastReviewedAt": null,
+                      "nextReviewAt": "2026-11-23T00:00:00.000Z",
+                      "question": {
+                        "id": "4f3e2d1c-1234-4a5b-8c9d-0e1f2a3b4c5d",
+                        "questionText": "Khóa chính (Primary Key) trong bảng quan hệ có tính chất nào sau đây?",
+                        "options": [
+                          "Duy nhất và không nhận giá trị NULL",
+                          "Có thể trùng lặp giữa các hàng",
+                          "Bắt buộc phải là kiểu chuỗi",
+                          "Chỉ được phép có tối đa 1 cột"
+                        ],
+                        "difficulty": "medium"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reviews/{questionId}/answer": {
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Submit an answer for a due Leitner review card (Box 1-4: 1/3/7/14 days)",
+        "description": "Server tự chấm điểm. Đúng tăng hộp tối đa 4 (MASTERED), sai về Box 1. Gọi lặp khi thẻ chưa đến hạn trả alreadyReviewed=true và không thăng hộp hai lần.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "questionId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "selectedIndex": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  }
+                },
+                "required": [
+                  "selectedIndex"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "selectedIndex": 0
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Graded and Leitner card updated",
+            "description": "Review graded and Leitner box updated",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LeitnerAnswerResponse"
+                  "type": "object",
+                  "properties": {
+                    "reviewEventId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "questionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "selectedIndex": {
+                      "type": "integer"
+                    },
+                    "alreadyReviewed": {
+                      "type": "boolean"
+                    },
+                    "isCorrect": {
+                      "type": "boolean"
+                    },
+                    "correctIndex": {
+                      "type": "integer"
+                    },
+                    "explanation": {
+                      "type": "string"
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/QuestionSource"
+                      }
+                    },
+                    "sourceUnavailableReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "previousBox": {
+                      "type": "integer"
+                    },
+                    "newBox": {
+                      "type": "integer"
+                    },
+                    "intervalDays": {
+                      "type": "integer"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVE",
+                        "MASTERED"
+                      ]
+                    },
+                    "correctStreak": {
+                      "type": "integer"
+                    },
+                    "wrongCount": {
+                      "type": "integer"
+                    },
+                    "nextReviewAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "reviewEventId",
+                    "questionId",
+                    "selectedIndex",
+                    "alreadyReviewed",
+                    "isCorrect",
+                    "correctIndex",
+                    "explanation",
+                    "sources",
+                    "sourceUnavailableReason",
+                    "previousBox",
+                    "newBox",
+                    "intervalDays",
+                    "status",
+                    "correctStreak",
+                    "wrongCount",
+                    "nextReviewAt"
+                  ]
+                },
+                "example": {
+                  "reviewEventId": "44444444-5555-4666-8777-888888888888",
+                  "questionId": "4f3e2d1c-1234-4a5b-8c9d-0e1f2a3b4c5d",
+                  "selectedIndex": 0,
+                  "alreadyReviewed": false,
+                  "isCorrect": true,
+                  "correctIndex": 0,
+                  "explanation": "Khóa chính xác định duy nhất mỗi bản ghi và không được phép NULL.",
+                  "sources": [
+                    {
+                      "documentId": "bce9f36f-f369-49c7-88a9-91f75d66033d",
+                      "documentName": "lecture-01.pdf",
+                      "pageNumber": 1,
+                      "bbox": {
+                        "x": 0.08,
+                        "y": 0.14,
+                        "width": 0.84,
+                        "height": 0.22
+                      }
+                    }
+                  ],
+                  "sourceUnavailableReason": null,
+                  "previousBox": 1,
+                  "newBox": 2,
+                  "intervalDays": 3,
+                  "status": "ACTIVE",
+                  "correctStreak": 1,
+                  "wrongCount": 1,
+                  "nextReviewAt": "2026-11-26T00:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
                 }
               }
             }

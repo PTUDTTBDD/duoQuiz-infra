@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Literal, TypedDict
 
 from docling.datamodel.base_models import InputFormat
-from docling.datamodel.pipeline_options import PdfPipelineOptions
+from docling.datamodel.pipeline_options import PdfPipelineOptions, TesseractCliOcrOptions
 from docling.document_converter import DocumentConverter, PdfFormatOption
 
 from app.page_renderer import RenderedPageInfo
@@ -63,8 +63,10 @@ def _normalize_bbox(prov: Any, page_width: float, page_height: float) -> Normali
 
     x_min = _clamp01(min(left, right) / page_width)
     y_min = _clamp01(y_top / page_height)
-    width = _clamp01((max(left, right) - min(left, right)) / page_width)
-    height = _clamp01((y_bottom - y_top) / page_height)
+    x_max = _clamp01(max(left, right) / page_width)
+    y_max = _clamp01(y_bottom / page_height)
+    width = max(0.0, x_max - x_min)
+    height = max(0.0, y_max - y_min)
     return {"x": round(x_min, 5), "y": round(y_min, 5), "width": round(width, 5), "height": round(height, 5)}
 
 
@@ -85,6 +87,7 @@ def parse_pdf_document(
     """Parse PDF with Docling (OCR enabled) and attach chunks to each rendered page."""
     pipeline_options = PdfPipelineOptions()
     pipeline_options.do_ocr = True
+    pipeline_options.ocr_options = TesseractCliOcrOptions(lang=["vie", "eng"])
     pipeline_options.do_table_structure = True
 
     converter = DocumentConverter(

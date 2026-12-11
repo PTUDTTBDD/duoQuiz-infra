@@ -8,10 +8,12 @@ import tempfile
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
+from pypdf.errors import PdfReadError
 
 from app.page_renderer import render_pages_to_webp
+from app.pdf_validation import validate_pdf_file
 from app.parser import parse_pdf_document
 from app.storage_client import S3StorageClient
 
@@ -81,7 +83,9 @@ def health() -> dict[str, str]:
 
 
 @app.post("/internal/parse", response_model=ParseDocumentResponse)
-def parse_document(payload: ParseDocumentRequest) -> ParseDocumentResponse:
+def parse_document(payload: ParseDocumentRequest, request: Request) -> ParseDocumentResponse:
+    request_id = request.headers.get("x-request-id", "unknown")
+    logger.info("Parsing document document_id=%s request_id=%s", payload.document_id, request_id)
     storage = get_storage_client()
     with tempfile.TemporaryDirectory(prefix=f"docling_{payload.document_id}_") as tmp_dir:
         tmp_path = Path(tmp_dir)
@@ -90,8 +94,13 @@ def parse_document(payload: ParseDocumentRequest) -> ParseDocumentResponse:
         try:
             storage.download_file(payload.storage_key, pdf_path)
         except Exception as exc:
-            logger.exception("Failed to download PDF from storage")
+            logger.exception("Failed to download PDF document_id=%s request_id=%s", payload.document_id, request_id)
             raise HTTPException(status_code=404, detail=f"Storage object not found: {exc}") from exc
+
+        try:
+            validate_pdf_file(pdf_path)
+        except (ValueError, PdfReadError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
         try:
             rendered_pages = render_pages_to_webp(pdf_path, tmp_path / "pages")
@@ -126,15 +135,16 @@ def parse_document(payload: ParseDocumentRequest) -> ParseDocumentResponse:
                     )
                 )
 
+            logger.info("Parsed document document_id=%s request_id=%s page_count=%s skipped_count=%s", payload.document_id, request_id, len(response_pages), len(skipped_pages))
             return ParseDocumentResponse(
                 document_id=payload.document_id,
                 page_count=len(response_pages),
                 skipped_pages=skipped_pages,
                 pages=response_pages,
             )
-        except ValueError as exc:
+        except (ValueError, PdfReadError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except Exception as exc:
-            logger.exception("Unhandled error while parsing PDF")
+            logger.exception("Failed to parse PDF document_id=%s request_id=%s", payload.document_id, request_id)
             raise HTTPException(status_code=500, detail=f"PDF processing failed: {exc}") from exc
 

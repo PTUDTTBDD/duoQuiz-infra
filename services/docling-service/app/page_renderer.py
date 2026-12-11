@@ -7,6 +7,7 @@ from typing import TypedDict
 
 from pdf2image import convert_from_path
 from pypdf import PdfReader
+from PIL import Image
 
 MAX_PDF_PAGES = 150
 MAX_PREVIEW_WIDTH = 1440
@@ -30,25 +31,33 @@ def render_pages_to_webp(pdf_path: Path, output_dir: Path) -> list[RenderedPageI
         raise ValueError(f"PDF exceeds maximum allowed {MAX_PDF_PAGES} pages (got {total_pages}).")
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    images = convert_from_path(str(pdf_path), dpi=150, fmt="png")
+    rendered_paths = convert_from_path(
+        str(pdf_path), dpi=150, fmt="png", output_folder=str(output_dir), paths_only=True
+    )
     results: list[RenderedPageInfo] = []
 
-    for idx, img in enumerate(images, start=1):
-        if img.width > MAX_PREVIEW_WIDTH:
-            ratio = MAX_PREVIEW_WIDTH / float(img.width)
-            target_size = (MAX_PREVIEW_WIDTH, max(1, int(img.height * ratio)))
-            img = img.resize(target_size)
+    for idx, rendered_path in enumerate(rendered_paths, start=1):
+        with Image.open(rendered_path) as source:
+            image = source.copy()
+        if image.width > MAX_PREVIEW_WIDTH:
+            ratio = MAX_PREVIEW_WIDTH / float(image.width)
+            target_size = (MAX_PREVIEW_WIDTH, max(1, int(image.height * ratio)))
+            resized = image.resize(target_size)
+            image.close()
+            image = resized
 
         webp_path = output_dir / f"page-{idx:04d}.webp"
-        img.save(webp_path, format="WEBP", quality=WEBP_QUALITY, method=6)
+        image.save(webp_path, format="WEBP", quality=WEBP_QUALITY, method=6)
         results.append(
             {
                 "page_number": idx,
-                "width": img.width,
-                "height": img.height,
+                "width": image.width,
+                "height": image.height,
                 "local_webp_path": str(webp_path),
             }
         )
+        image.close()
+        Path(rendered_path).unlink()
 
     return results
 

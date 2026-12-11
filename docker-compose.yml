@@ -82,6 +82,8 @@ services:
       - .env
     environment:
       PORT: ${DOCLING_PORT}
+    ports:
+      - "127.0.0.1:8001:${DOCLING_PORT}"
     expose:
       - "${DOCLING_PORT}"
     depends_on:
@@ -105,6 +107,11 @@ services:
       - .env
     ports:
       - "${BACKEND_PORT}:${PORT}"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 4000) + '/api/v1/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     depends_on:
       postgres:
         condition: service_healthy
@@ -124,6 +131,11 @@ services:
     env_file:
       - .env
     command: ["node", "dist/worker.js"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "const net=require('node:net');const u=new URL(process.env.REDIS_URL||'redis://redis:6379');const s=net.createConnection({host:u.hostname,port:Number(u.port||6379)},()=>{s.end();process.exit(0);});s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),3000);"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     depends_on:
       postgres:
         condition: service_healthy
