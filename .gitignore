@@ -1,7 +1,10 @@
 # Environment
 .env
 .env.local
+.env.r2
+.env.minio
 !.env.example
+!.env.minio.example
 
 # Python / Docling
 __pycache__/

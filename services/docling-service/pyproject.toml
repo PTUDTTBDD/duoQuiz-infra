@@ -12,5 +12,6 @@ dependencies = [
   "pdf2image>=1.17.0",
   "pypdf>=5.1.0",
   "Pillow>=11.0.0",
+  "redis>=5.0.0",
 ]
 

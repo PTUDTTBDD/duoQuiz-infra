@@ -2559,7 +2559,7 @@
         "tags": [
           "Documents"
         ],
-        "summary": "Document details and skipped page list",
+        "summary": "Document details, skipped pages, and pre-signed WebP URLs",
         "security": [
           {
             "BearerAuth": []
@@ -2595,6 +2595,12 @@
                           "pageNumber": {
                             "type": "number"
                           },
+                          "width": {
+                            "type": "number"
+                          },
+                          "height": {
+                            "type": "number"
+                          },
                           "isSkipped": {
                             "type": "boolean"
                           },
@@ -2603,6 +2609,12 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "imageUrl": {
+                            "type": "string"
+                          },
+                          "imageExpiresInSeconds": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -2815,7 +2827,7 @@
         "tags": [
           "Documents"
         ],
-        "summary": "Verify uploaded object and enqueue PDF processing",
+        "summary": "Verify uploaded object and enqueue PDF processing (supports ?force=true for re-parse)",
         "security": [
           {
             "BearerAuth": []
@@ -2830,6 +2842,18 @@
             "required": true,
             "name": "documentId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "force",
+            "in": "query"
           }
         ],
         "responses": {
@@ -2968,7 +2992,7 @@
         "tags": [
           "Documents"
         ],
-        "summary": "Poll processing status",
+        "summary": "Poll live processing status",
         "security": [
           {
             "BearerAuth": []
@@ -2998,6 +3022,20 @@
                     },
                     "progress": {
                       "type": "number"
+                    },
+                    "stage": {
+                      "type": "string"
+                    },
+                    "stageLabel": {
+                      "type": "string"
+                    },
+                    "processedPages": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "totalPages": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [
@@ -3016,14 +3054,18 @@
                     "skippedPages": [
                       {
                         "page_number": 2,
-                        "reason": "LOW_TEXT_CONTENT"
+                        "reason": "TABLE_OF_CONTENTS"
                       }
                     ],
                     "error": null,
                     "createdAt": "2026-11-21T10:00:00.000Z",
                     "processedAt": null
                   },
-                  "progress": 100
+                  "progress": 100,
+                  "stage": "READY",
+                  "stageLabel": "Hoàn tất, sẵn sàng tạo câu hỏi bám nguồn",
+                  "processedPages": 3,
+                  "totalPages": 3
                 }
               }
             }

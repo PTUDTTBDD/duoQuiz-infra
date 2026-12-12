@@ -38,6 +38,8 @@ services:
       - duoquiz-net
 
   minio:
+    profiles:
+      - minio
     image: cgr.dev/chainguard/minio:latest
     container_name: duoquiz-minio
     restart: unless-stopped
@@ -53,6 +55,8 @@ services:
       - duoquiz-net
 
   minio-init:
+    profiles:
+      - minio
     image: amazon/aws-cli:latest
     container_name: duoquiz-minio-init
     depends_on:
@@ -63,11 +67,11 @@ services:
       - /bin/sh
       - -c
       - |
-        until aws --endpoint-url "$${S3_ENDPOINT}" s3 ls >/dev/null 2>&1; do
+        until aws --endpoint-url "http://minio:9000" s3 ls >/dev/null 2>&1; do
           echo "Waiting for MinIO..."
           sleep 2
         done
-        aws --endpoint-url "$${S3_ENDPOINT}" s3 mb "s3://$${S3_BUCKET}" || true
+        aws --endpoint-url "http://minio:9000" s3 mb "s3://$${S3_BUCKET}" || true
         echo "Bucket $${S3_BUCKET} is ready."
     networks:
       - duoquiz-net
@@ -86,9 +90,6 @@ services:
       - "127.0.0.1:8001:${DOCLING_PORT}"
     expose:
       - "${DOCLING_PORT}"
-    depends_on:
-      minio-init:
-        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ['DOCLING_PORT'] + '/health')"]
       interval: 15s
@@ -117,8 +118,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
     networks:
       - duoquiz-net
 
@@ -141,8 +140,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
       docling-service:
         condition: service_healthy
     networks:
