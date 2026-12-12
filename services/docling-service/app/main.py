@@ -74,6 +74,8 @@ def get_storage_client() -> S3StorageClient:
         bucket=os.environ.get("S3_BUCKET", "duoquiz-media"),
         access_key=os.environ.get("S3_ACCESS_KEY", "minioadmin"),
         secret_key=os.environ.get("S3_SECRET_KEY", "minioadmin"),
+        region_name=os.environ.get("S3_REGION", "auto"),
+        force_path_style=os.environ.get("S3_FORCE_PATH_STYLE", "true").lower() != "false",
     )
 
 
