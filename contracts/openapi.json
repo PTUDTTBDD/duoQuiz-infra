@@ -432,6 +432,54 @@
           "processedAt"
         ]
       },
+      "QuizAttemptStats": {
+        "type": "object",
+        "properties": {
+          "completedCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "inProgressAttemptId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "bestScore": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "bestTotalQuestions": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "bestPercent": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "lastAttemptAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "completedCount",
+          "inProgressAttemptId",
+          "bestScore",
+          "bestTotalQuestions",
+          "bestPercent",
+          "lastAttemptAt"
+        ]
+      },
       "QuizSummary": {
         "type": "object",
         "properties": {
@@ -448,6 +496,15 @@
           },
           "questionCount": {
             "type": "integer"
+          },
+          "difficulty": {
+            "type": "string"
+          },
+          "customPrompt": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "status": {
             "type": "string",
@@ -467,6 +524,9 @@
               "format": "uuid"
             }
           },
+          "attemptStats": {
+            "$ref": "#/components/schemas/QuizAttemptStats"
+          },
           "createdAt": {
             "type": "string"
           }
@@ -480,6 +540,38 @@
           "promptVersion",
           "documentIds",
           "createdAt"
+        ]
+      },
+      "QuestionMediaAsset": {
+        "type": "object",
+        "properties": {
+          "imageUrl": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "figure",
+              "table",
+              "formula"
+            ]
+          },
+          "caption": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pageNumber": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "imageUrl",
+          "kind",
+          "caption",
+          "pageNumber"
         ]
       },
       "QuizQuestionPublic": {
@@ -506,6 +598,12 @@
           },
           "hasSource": {
             "type": "boolean"
+          },
+          "mediaAssets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuestionMediaAsset"
+            }
           }
         },
         "required": [
@@ -513,6 +611,59 @@
           "questionText",
           "options",
           "difficulty"
+        ]
+      },
+      "QuizAttemptHistoryItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "IMMEDIATE",
+              "REVIEW_AFTER_SUBMIT"
+            ]
+          },
+          "score": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "totalQuestions": {
+            "type": "integer"
+          },
+          "percent": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isBestScore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "score",
+          "totalQuestions",
+          "percent",
+          "startedAt",
+          "completedAt",
+          "isBestScore"
         ]
       },
       "AttemptSummary": {
@@ -560,6 +711,44 @@
           "score",
           "startedAt",
           "completedAt"
+        ]
+      },
+      "AttemptResultStats": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "bestScore": {
+            "type": "integer"
+          },
+          "bestTotalQuestions": {
+            "type": "integer"
+          },
+          "bestPercent": {
+            "type": "integer"
+          },
+          "previousBestScore": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "completedAttemptCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "isNewBestScore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "bestScore",
+          "bestTotalQuestions",
+          "bestPercent",
+          "previousBestScore",
+          "completedAttemptCount",
+          "isNewBestScore"
         ]
       },
       "QuestionSource": {
@@ -655,6 +844,12 @@
               "string",
               "null"
             ]
+          },
+          "mediaAssets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuestionMediaAsset"
+            }
           }
         },
         "required": [
@@ -3391,8 +3586,8 @@
         "tags": [
           "Quizzes"
         ],
-        "summary": "Generate a quiz from READY documents (or reuse valid user cache)",
-        "description": "Trả 200 nếu cache hit; trả 202 (GENERATING) nếu cache miss và đẩy job vào BullMQ để FE poll GET /quizzes/{quizId}.",
+        "summary": "Generate a quiz from READY documents with optional natural-language chat prompt (or reuse valid user cache)",
+        "description": "Trả 200 nếu cache hit; trả 202 (GENERATING) nếu cache miss và đẩy job vào BullMQ; trả 422 kèm assistantMessage & suggestions nếu customPrompt vi phạm ràng buộc hoặc không khớp nội dung PDF.",
         "security": [
           {
             "BearerAuth": []
@@ -3438,6 +3633,10 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 160
+                  },
+                  "customPrompt": {
+                    "type": "string",
+                    "maxLength": 500
                   }
                 },
                 "required": [
@@ -3452,7 +3651,8 @@
                   "bce9f36f-f369-49c7-88a9-91f75d66033d"
                 ],
                 "questionCount": 10,
-                "difficulty": "mixed"
+                "difficulty": "mixed",
+                "customPrompt": "Tập trung khái niệm trọng tâm trang 1-20, nhiều câu tình huống"
               }
             }
           }
@@ -3569,6 +3769,24 @@
             }
           },
           "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "422": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -3729,7 +3947,7 @@
         "tags": [
           "Quizzes"
         ],
-        "summary": "Get quiz status, metadata and active questions (without answers)",
+        "summary": "Get quiz status, metadata, attempt history and active questions (without answers)",
         "security": [
           {
             "BearerAuth": []
@@ -3762,6 +3980,49 @@
                         {
                           "type": "object",
                           "properties": {
+                            "skippedPagesSummary": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "documentId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "documentName": {
+                                    "type": "string"
+                                  },
+                                  "pageCount": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "skippedPages": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "page_number": {
+                                          "type": "number"
+                                        },
+                                        "reason": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "page_number",
+                                        "reason"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "documentId",
+                                  "documentName",
+                                  "pageCount",
+                                  "skippedPages"
+                                ]
+                              }
+                            },
                             "error": {
                               "type": [
                                 "object",
@@ -3792,6 +4053,12 @@
                       "items": {
                         "$ref": "#/components/schemas/QuizQuestionPublic"
                       }
+                    },
+                    "attempts": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/QuizAttemptHistoryItem"
+                      }
                     }
                   },
                   "required": [
@@ -3811,6 +4078,7 @@
                       "bce9f36f-f369-49c7-88a9-91f75d66033d"
                     ],
                     "createdAt": "2026-11-23T00:00:00.000Z",
+                    "skippedPagesSummary": [],
                     "error": null
                   },
                   "questions": [
@@ -3827,7 +4095,8 @@
                       "status": "ACTIVE",
                       "hasSource": true
                     }
-                  ]
+                  ],
+                  "attempts": []
                 }
               }
             }
@@ -3982,6 +4251,165 @@
                       ],
                       "difficulty": "medium"
                     }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attempts/{attemptId}": {
+      "get": {
+        "tags": [
+          "Attempts"
+        ],
+        "summary": "Get an owned attempt state (in-progress without answer leaks, or completed with full review)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "attemptId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attempt state or completed review",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "attempt": {
+                      "$ref": "#/components/schemas/AttemptSummary"
+                    },
+                    "attemptStats": {
+                      "$ref": "#/components/schemas/AttemptResultStats"
+                    },
+                    "questions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/QuizQuestionPublic"
+                      }
+                    },
+                    "answers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "questionId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "selectedIndex": {
+                            "type": "integer"
+                          },
+                          "isCorrect": {
+                            "type": "boolean"
+                          },
+                          "correctIndex": {
+                            "type": "integer"
+                          },
+                          "explanation": {
+                            "type": "string"
+                          },
+                          "sources": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/QuestionSource"
+                            }
+                          },
+                          "sourceUnavailableReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "questionId",
+                          "selectedIndex"
+                        ]
+                      }
+                    },
+                    "review": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "$ref": "#/components/schemas/AttemptReviewItem"
+                      }
+                    }
+                  },
+                  "required": [
+                    "attempt",
+                    "questions",
+                    "answers",
+                    "review"
                   ]
                 }
               }
@@ -4287,6 +4715,16 @@
                   "properties": {
                     "attempt": {
                       "$ref": "#/components/schemas/AttemptSummary"
+                    },
+                    "attemptStats": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/AttemptResultStats"
+                        },
+                        {
+                          "type": "object"
+                        }
+                      ]
                     },
                     "review": {
                       "type": "array",
