@@ -25,7 +25,7 @@ logger = logging.getLogger("docling-service")
 
 app = FastAPI(title="DuoQuiz Docling Sidecar", version="0.3.0")
 progress_tracker = ProgressTracker()
-MAX_UPLOAD_WORKERS = 6
+MAX_UPLOAD_WORKERS = 10
 
 
 class ParseDocumentRequest(BaseModel):

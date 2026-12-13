@@ -4,8 +4,10 @@ cropped figure/table/formula WebP assets, live per-page progress, and smart page
 
 from __future__ import annotations
 
+import gc
 import hashlib
 import logging
+import os
 import re
 import threading
 import unicodedata
@@ -43,6 +45,7 @@ DIGITAL_TEXT_MIN_ALNUM = 30
 SAME_LINE_Y_TOLERANCE = 0.014
 SOFT_CHUNK_CHAR_LIMIT = 850
 QUESTION_CHUNK_CHAR_LIMIT = 1400
+MAX_DOCLING_BATCH_PAGES = max(1, int(os.environ.get("DOCLING_BATCH_PAGES", "40")))
 
 
 class NormalizedBBoxDict(TypedDict):
@@ -150,6 +153,22 @@ def _detect_page_ocr_intervals(pdf_path: Path, total_pages: int) -> list[tuple[i
             current_ocr = flags[page_no - 1]
     intervals.append((start, len(flags), current_ocr))
     return intervals
+
+
+def _split_intervals_into_batches(
+    intervals: list[tuple[int, int, bool]],
+    max_batch_pages: int = MAX_DOCLING_BATCH_PAGES,
+) -> list[tuple[int, int, bool]]:
+    """Split long contiguous intervals into bounded sub-batches to keep peak RAM flat up to 250 pages."""
+    batch_limit = max(1, max_batch_pages)
+    batched: list[tuple[int, int, bool]] = []
+    for start_page, end_page, needs_ocr in intervals:
+        cursor = start_page
+        while cursor <= end_page:
+            sub_end = min(end_page, cursor + batch_limit - 1)
+            batched.append((cursor, sub_end, needs_ocr))
+            cursor = sub_end + 1
+    return batched
 
 
 def _clamp01(value: float) -> float:
@@ -611,7 +630,7 @@ def parse_pdf_document(
     fix reading order, merge semantic chunks, and crop rich assets."""
     total_pages = len(rendered_pages)
     rendered_by_page = {p["page_number"]: p for p in rendered_pages}
-    intervals = _detect_page_ocr_intervals(pdf_path, total_pages)
+    intervals = _split_intervals_into_batches(_detect_page_ocr_intervals(pdf_path, total_pages))
 
     chunks_by_page: dict[int, list[ChunkDict]] = {p["page_number"]: [] for p in rendered_pages}
     raw_labels_by_page: dict[int, list[str]] = {p["page_number"]: [] for p in rendered_pages}
@@ -809,6 +828,11 @@ def parse_pdf_document(
                 }
             )
 
+        # Explicitly release Docling document structures between sub-batches to keep peak RAM bounded
+        del doc
+        del conv_result
+        gc.collect()
+
     results: list[ParsedPageDict] = []
     for rendered in rendered_pages:
         page_no = rendered["page_number"]
@@ -831,13 +855,13 @@ def parse_pdf_document(
             }
         )
 
-    # Selective Gemini Vision LaTeX refinement (runs in parallel ONLY on pages with broken MathType/dense math)
+    # Selective OpenRouter Vision LaTeX refinement (runs in parallel ONLY on pages with broken MathType/dense math)
     refine_math_pages_in_parallel(
         results,  # type: ignore[arg-type]
         on_page_refined=on_math_page_refined,
     )
 
-    # Fallback safety: if any remaining paragraph/list chunk still has broken math (e.g. no GEMINI_API_KEY),
+    # Fallback safety: if any remaining paragraph/list chunk still has broken math (e.g. no OPENROUTER_API_KEY),
     # crop its bbox image so multimodal LLM in M3 can still inspect the exact original equation.
     for page in results:
         if page["is_skipped"]:
