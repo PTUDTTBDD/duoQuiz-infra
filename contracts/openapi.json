@@ -61,6 +61,23 @@
       }
     },
     "schemas": {
+      "DocumentLimits": {
+        "type": "object",
+        "properties": {
+          "maxPdfPages": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "maxPdfSizeBytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "maxPdfPages",
+          "maxPdfSizeBytes"
+        ]
+      },
       "HealthResponse": {
         "type": "object",
         "properties": {
@@ -119,13 +136,17 @@
               "storage",
               "docling"
             ]
+          },
+          "limits": {
+            "$ref": "#/components/schemas/DocumentLimits"
           }
         },
         "required": [
           "status",
           "service",
           "timestamp",
-          "dependencies"
+          "dependencies",
+          "limits"
         ]
       },
       "PublicUser": {
@@ -676,6 +697,10 @@
                     "redis": "ok",
                     "storage": "ok",
                     "docling": "ok"
+                  },
+                  "limits": {
+                    "maxPdfPages": 250,
+                    "maxPdfSizeBytes": 26214400
                   }
                 }
               }
@@ -2534,6 +2559,53 @@
             }
           },
           "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Dữ liệu không hợp lệ.",
+                    "requestId": "req_6ab97ee6-cf97-42a7-a710-b5d4262c85ba",
+                    "details": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/limits": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Get server-configured PDF upload limits (maxPdfPages & maxPdfSizeBytes)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF upload limits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentLimits"
+                },
+                "example": {
+                  "maxPdfPages": 250,
+                  "maxPdfSizeBytes": 26214400
+                }
+              }
+            }
+          },
+          "401": {
             "description": "Error envelope",
             "content": {
               "application/json": {
