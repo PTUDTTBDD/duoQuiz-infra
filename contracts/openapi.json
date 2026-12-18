@@ -542,6 +542,14 @@
           "createdAt"
         ]
       },
+      "QuestionVerificationStatus": {
+        "type": "string",
+        "enum": [
+          "NONE",
+          "VERIFIED_REVISED",
+          "VERIFIED_CONFIRMED"
+        ]
+      },
       "QuestionMediaAsset": {
         "type": "object",
         "properties": {
@@ -595,6 +603,15 @@
           },
           "status": {
             "type": "string"
+          },
+          "verificationStatus": {
+            "$ref": "#/components/schemas/QuestionVerificationStatus"
+          },
+          "verifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "hasSource": {
             "type": "boolean"
@@ -713,6 +730,33 @@
           "completedAt"
         ]
       },
+      "VerificationBatchSummary": {
+        "type": "object",
+        "properties": {
+          "processedCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "revisedCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "confirmedCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failedCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "processedCount",
+          "revisedCount",
+          "confirmedCount",
+          "failedCount"
+        ]
+      },
       "AttemptResultStats": {
         "type": [
           "object",
@@ -799,6 +843,82 @@
           "bbox"
         ]
       },
+      "QuestionVerificationDetail": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/QuestionVerificationStatus"
+          },
+          "verifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pdfPages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "documentId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "documentName": {
+                  "type": "string"
+                },
+                "pageNumber": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": [
+                "documentId",
+                "documentName",
+                "pageNumber"
+              ]
+            }
+          },
+          "webSources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "url"
+              ]
+            }
+          },
+          "usedWebSearch": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "verifiedAt",
+          "summary",
+          "pdfPages",
+          "webSources",
+          "usedWebSearch"
+        ]
+      },
       "AttemptReviewItem": {
         "type": "object",
         "properties": {
@@ -844,6 +964,9 @@
               "string",
               "null"
             ]
+          },
+          "verification": {
+            "$ref": "#/components/schemas/QuestionVerificationDetail"
           },
           "mediaAssets": {
             "type": "array",
@@ -3980,6 +4103,10 @@
                         {
                           "type": "object",
                           "properties": {
+                            "pendingFlagCount": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
                             "skippedPagesSummary": {
                               "type": "array",
                               "items": {
@@ -4163,7 +4290,7 @@
         "tags": [
           "Attempts"
         ],
-        "summary": "Start a quiz attempt in IMMEDIATE or REVIEW_AFTER_SUBMIT mode",
+        "summary": "Start a quiz attempt (lazily verifies pending flagged questions with PDF + Web Search before starting)",
         "security": [
           {
             "BearerAuth": []
@@ -4217,6 +4344,9 @@
                     "attempt": {
                       "$ref": "#/components/schemas/AttemptSummary"
                     },
+                    "verificationSummary": {
+                      "$ref": "#/components/schemas/VerificationBatchSummary"
+                    },
                     "questions": {
                       "type": "array",
                       "items": {
@@ -4239,6 +4369,12 @@
                     "startedAt": "2026-11-23T00:05:00.000Z",
                     "completedAt": null
                   },
+                  "verificationSummary": {
+                    "processedCount": 0,
+                    "revisedCount": 0,
+                    "confirmedCount": 0,
+                    "failedCount": 0
+                  },
                   "questions": [
                     {
                       "id": "4f3e2d1c-1234-4a5b-8c9d-0e1f2a3b4c5d",
@@ -4249,7 +4385,9 @@
                         "Bắt buộc phải là kiểu chuỗi",
                         "Chỉ được phép có tối đa 1 cột"
                       ],
-                      "difficulty": "medium"
+                      "difficulty": "medium",
+                      "verificationStatus": "NONE",
+                      "verifiedAt": null
                     }
                   ]
                 }
@@ -4387,6 +4525,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "verification": {
+                            "$ref": "#/components/schemas/QuestionVerificationDetail"
                           }
                         },
                         "required": [
@@ -4570,6 +4711,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "verification": {
+                      "$ref": "#/components/schemas/QuestionVerificationDetail"
                     }
                   },
                   "required": [
@@ -4845,7 +4989,7 @@
         "tags": [
           "Flags"
         ],
-        "summary": "Flag a question as wrong/unclear (unique per user/question)",
+        "summary": "Flag a question for AI cross-checking on next retake (up to 3 verifications per question)",
         "security": [
           {
             "BearerAuth": []
@@ -4925,6 +5069,16 @@
                             "null"
                           ]
                         },
+                        "verificationStatus": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING",
+                            "VERIFYING",
+                            "ACCEPTED_FIXED",
+                            "REJECTED_VALID",
+                            "FAILED"
+                          ]
+                        },
                         "createdAt": {
                           "type": "string"
                         }
@@ -4944,6 +5098,10 @@
                         "UNDER_REVIEW",
                         "HIDDEN"
                       ]
+                    },
+                    "remainingVerifications": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [
@@ -4957,9 +5115,11 @@
                     "questionId": "4f3e2d1c-1234-4a5b-8c9d-0e1f2a3b4c5d",
                     "reasonCode": "WRONG_SOURCE",
                     "note": "Trang nguồn không khớp với giải thích.",
+                    "verificationStatus": "PENDING",
                     "createdAt": "2026-11-23T00:15:00.000Z"
                   },
-                  "questionStatus": "UNDER_REVIEW"
+                  "questionStatus": "UNDER_REVIEW",
+                  "remainingVerifications": 3
                 }
               }
             }
@@ -5622,8 +5782,8 @@
         "tags": [
           "Reviews"
         ],
-        "summary": "List due Leitner review cards (nextReviewAt <= now) and Box 1-4 summary",
-        "description": "Chỉ trả thẻ của user đã đến hạn ôn (UTC), không lộ đáp án trước khi trả lời.",
+        "summary": "List due or early-practice Leitner review cards and Box 1-4 summary",
+        "description": "Mặc định trả thẻ đã đến hạn ôn (scope=due, nextReviewAt <= now). Hỗ trợ scope=early để ôn sớm thẻ chưa đến hạn mà không lộ đáp án trước khi trả lời.",
         "security": [
           {
             "BearerAuth": []
@@ -5649,16 +5809,36 @@
             "required": false,
             "name": "limit",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "due",
+                "early"
+              ],
+              "default": "due"
+            },
+            "required": false,
+            "name": "scope",
+            "in": "query"
           }
         ],
         "responses": {
           "200": {
-            "description": "Due review cards",
+            "description": "Due or early-practice review cards",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "scope": {
+                      "type": "string",
+                      "enum": [
+                        "due",
+                        "early"
+                      ]
+                    },
                     "summary": {
                       "type": "object",
                       "properties": {
@@ -5668,8 +5848,20 @@
                         "dueCount": {
                           "type": "integer"
                         },
+                        "dueSubjectCount": {
+                          "type": "integer"
+                        },
+                        "upcomingCount": {
+                          "type": "integer"
+                        },
                         "masteredCount": {
                           "type": "integer"
+                        },
+                        "nextDueAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "boxes": {
                           "type": "object",
@@ -5698,7 +5890,10 @@
                       "required": [
                         "totalCards",
                         "dueCount",
+                        "dueSubjectCount",
+                        "upcomingCount",
                         "masteredCount",
+                        "nextDueAt",
                         "boxes"
                       ]
                     },
@@ -5768,13 +5963,29 @@
                               },
                               "difficulty": {
                                 "type": "string"
+                              },
+                              "verificationStatus": {
+                                "$ref": "#/components/schemas/QuestionVerificationStatus"
+                              },
+                              "verifiedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "mediaAssets": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/components/schemas/QuestionMediaAsset"
+                                }
                               }
                             },
                             "required": [
                               "id",
                               "questionText",
                               "options",
-                              "difficulty"
+                              "difficulty",
+                              "mediaAssets"
                             ]
                           }
                         },
@@ -5796,15 +6007,20 @@
                     }
                   },
                   "required": [
+                    "scope",
                     "summary",
                     "dueCards"
                   ]
                 },
                 "example": {
+                  "scope": "due",
                   "summary": {
                     "totalCards": 4,
                     "dueCount": 1,
+                    "dueSubjectCount": 1,
+                    "upcomingCount": 3,
                     "masteredCount": 1,
+                    "nextDueAt": "2026-11-24T00:00:00.000Z",
                     "boxes": {
                       "box1": 2,
                       "box2": 1,
@@ -5834,7 +6050,8 @@
                           "Bắt buộc phải là kiểu chuỗi",
                           "Chỉ được phép có tối đa 1 cột"
                         ],
-                        "difficulty": "medium"
+                        "difficulty": "medium",
+                        "mediaAssets": []
                       }
                     }
                   ]
@@ -5904,8 +6121,8 @@
         "tags": [
           "Reviews"
         ],
-        "summary": "Submit an answer for a due Leitner review card (Box 1-4: 1/3/7/14 days)",
-        "description": "Server tự chấm điểm. Đúng tăng hộp tối đa 4 (MASTERED), sai về Box 1. Gọi lặp khi thẻ chưa đến hạn trả alreadyReviewed=true và không thăng hộp hai lần.",
+        "summary": "Submit an answer for a Leitner review card (Box 1-4: 1/3/7/14 days, or early practice)",
+        "description": "Server tự chấm điểm. Khi thẻ đến hạn: đúng tăng hộp tối đa 4 (MASTERED), sai về Box 1. Khi practiceEarly=true trên thẻ chưa đến hạn: chấm đúng/sai và trả giải thích/nguồn nhưng giữ nguyên hộp & lịch đến hạn.",
         "security": [
           {
             "BearerAuth": []
@@ -5933,6 +6150,10 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 3
+                  },
+                  "practiceEarly": {
+                    "type": "boolean",
+                    "default": false
                   }
                 },
                 "required": [
@@ -5941,7 +6162,8 @@
                 "additionalProperties": false
               },
               "example": {
-                "selectedIndex": 0
+                "selectedIndex": 0,
+                "practiceEarly": false
               }
             }
           }
@@ -5971,6 +6193,9 @@
                     "alreadyReviewed": {
                       "type": "boolean"
                     },
+                    "isEarlyPractice": {
+                      "type": "boolean"
+                    },
                     "isCorrect": {
                       "type": "boolean"
                     },
@@ -5991,6 +6216,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "verification": {
+                      "$ref": "#/components/schemas/QuestionVerificationDetail"
                     },
                     "previousBox": {
                       "type": "integer"
@@ -6023,6 +6251,7 @@
                     "questionId",
                     "selectedIndex",
                     "alreadyReviewed",
+                    "isEarlyPractice",
                     "isCorrect",
                     "correctIndex",
                     "explanation",
@@ -6042,6 +6271,7 @@
                   "questionId": "4f3e2d1c-1234-4a5b-8c9d-0e1f2a3b4c5d",
                   "selectedIndex": 0,
                   "alreadyReviewed": false,
+                  "isEarlyPractice": false,
                   "isCorrect": true,
                   "correctIndex": 0,
                   "explanation": "Khóa chính xác định duy nhất mỗi bản ghi và không được phép NULL.",
